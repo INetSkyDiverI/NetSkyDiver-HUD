@@ -191,7 +191,8 @@ class Dashboard(Gtk.Window):
         self.set_resizable(False)
         self.set_skip_taskbar_hint(True)
         self.set_skip_pager_hint(True)
-        self.set_type_hint(Gdk.WindowTypeHint.DESKTOP)
+        self.set_type_hint(Gdk.WindowTypeHint.DOCK)
+        self.set_keep_below(True)
         self.stick()
         screen = self.get_screen()
         if screen.is_composited() and screen.get_rgba_visual():
@@ -205,8 +206,6 @@ class Dashboard(Gtk.Window):
         self.show_all()
         self.place()
         GLib.idle_add(self.apply_input_shape)
-        self.clock()
-        GLib.timeout_add_seconds(1, self.clock)
         self.restore_cache()
         self.refresh()
         GLib.timeout_add_seconds(max(5, self.settings['refresh_minutes']) * 60, self.refresh)
@@ -256,9 +255,9 @@ class Dashboard(Gtk.Window):
         self.dial.connect('realize', self.set_move_cursor)
         dial.add(self.dial)
         shell.put(dial, 0, 0)
-        GLib.timeout_add(100, self.animate_dial)
+        GLib.timeout_add(500, self.animate_dial)
         self.sample_system()
-        GLib.timeout_add_seconds(1, self.sample_system)
+        GLib.timeout_add_seconds(2, self.sample_system)
 
         self.news_slots = []
         self.news_revealed = True
@@ -326,10 +325,6 @@ class Dashboard(Gtk.Window):
                     start = None
         window.input_shape_combine_region(region, 0, 0)
         return False
-
-    def clock(self):
-        self.dial.queue_draw()
-        return True
 
     def animate_dial(self):
         if not self.news_revealed and not self.drag_origin:
@@ -418,9 +413,7 @@ class Dashboard(Gtk.Window):
             self.net_history.clear()
         self.net_history.append(self.network)
         peak = max((max(sample) for sample in self.net_history), default=0)
-        # Both arcs use the same rolling scale, based on the last minute of traffic.
         self.net_scale = max(8192, 2 ** math.ceil(math.log2(max(1, peak))))
-        self.dial.queue_draw()
         return True
 
     @staticmethod
@@ -430,9 +423,10 @@ class Dashboard(Gtk.Window):
         ext = cr.text_extents(str(value))
         offset = ext.width/2 if align == 'center' else (ext.width if align == 'right' else 0)
         left = x - ext.x_bearing - offset
-        cr.set_source_rgba(0, 0, 0, .62)
-        cr.move_to(left+1, y+1)
-        cr.show_text(str(value))
+        for dx, dy, alpha in ((2, 2, .80), (1, 1, .95)):
+            cr.set_source_rgba(0, 0, 0, alpha)
+            cr.move_to(left+dx, y+dy)
+            cr.show_text(str(value))
         cr.set_source_rgba(*color)
         cr.move_to(left, y)
         cr.show_text(str(value))
@@ -507,52 +501,10 @@ class Dashboard(Gtk.Window):
         cr.restore()
         cr.new_path()
 
-    @staticmethod
-    def glass_gradient(y, height, opacity=1):
-        # Enhanced glassmorphism with smoother transitions and cyan/teal pulse
-        phase = (1-math.cos(time.monotonic()*math.tau/18))/2  # Faster pulse (18s)
-        glow = (1-math.cos(time.monotonic()*math.tau/8))/2 * 0.15  # Subtle glow pulse
-        gradient = cairo.LinearGradient(0, y, 0, y+height)
-        for stop, red, green_a, green_b, blue, alpha in (
-            (0, 140, 210, 165, 225, .58 + glow),    # Più luminoso in alto
-            (.08, 80, 160, 100, 180, .65),          # Transizione morbida
-            (.25, 50, 120, 65, 140, .72),           # Zona centrale alta
-            (.48, 35, 90, 48, 105, .78),            # Pre-separazione
-            (.52, 18, 55, 28, 65, .84),             # Post-separazione
-            (.75, 14, 42, 20, 52, .88),             # Zona bassa
-            (1, 10, 32, 15, 42, .92),               # Fondo più scuro
-        ):
-            green = green_a+(green_b-green_a)*phase
-            gradient.add_color_stop_rgba(stop, red/255, green/255, blue/255, alpha*opacity)
-        return gradient
-
     def panel(self, cr, x, y, width, height, color):
         self.bevel(cr, x, y, width, height)
-        cr.set_source(self.glass_gradient(y, height, .75))
-        cr.fill_preserve()
-        self.glow(cr, color)
-        # Inner border with enhanced glow
-        self.bevel(cr, x+13, y+13, width-26, height-26, 22)
-        cr.set_line_width(1.2)
-        cr.set_source_rgba(*color, .45)
-        cr.stroke()
-        # Glass highlight at top edge
-        self.bevel(cr, x+6, y+3, width-12, 8, 24)
-        highlight = cairo.LinearGradient(x, y, x, y+12)
-        highlight.add_color_stop_rgba(0, 1, 1, 1, .22)
-        highlight.add_color_stop_rgba(1, 1, 1, 1, 0)
-        cr.set_source(highlight)
-        cr.fill()
-        # Continuous inset rim gives each glass panel a bevel on all eight edges.
-        self.bevel(cr, x+4, y+4, width-8, height-8, 26)
-        rim = cairo.LinearGradient(x, y, x, y+height)
-        rim.add_color_stop_rgba(0, 1, 1, 1, .72)
-        rim.add_color_stop_rgba(.20, *color, .55)
-        rim.add_color_stop_rgba(.50, *color, .30)
-        rim.add_color_stop_rgba(.80, *color, .50)
-        rim.add_color_stop_rgba(1, *color, .78)
-        cr.set_source(rim)
-        cr.set_line_width(1.8)
+        cr.set_line_width(1.5)
+        cr.set_source_rgba(*color, .60)
         cr.stroke()
 
     @staticmethod
@@ -642,7 +594,7 @@ class Dashboard(Gtk.Window):
     def system_health(self, cr, cyan, teal, amber, pale, dim):
         self.panel(cr, 665, 58, 315, 215, cyan)
         self.text(cr, 'SYSTEM HEALTH', 822, 94, 21, pale, True)
-        self.line(cr, 688, 106, 957, 106, (*cyan, .45))
+        self.line(cr, 688, 106, 957, 106, (*cyan, .85))
         temperature = self.cpu_temperature
         limit = self.cpu_temp_limit
         color = amber if temperature is not None and limit is not None and temperature >= limit else teal
@@ -652,11 +604,11 @@ class Dashboard(Gtk.Window):
         if temperature is not None and limit is not None:
             self.bar(cr, 696, 146, 252, temperature/limit, color)
         else:
-            self.line(cr, 691, 147, 952, 147, (*cyan, .25))
+            self.line(cr, 691, 147, 952, 147, (*cyan, .65))
         self.text(cr, 'CPU FREQ', 691, 177, 16, dim, True, align='left')
         frequency = f'{self.cpu_frequency/1000:.2f} GHz' if self.cpu_frequency is not None else 'N/D'
         self.text(cr, frequency, 951, 177, 21, (*cyan, 1), True, align='right')
-        self.line(cr, 691, 191, 952, 191, (*cyan, .30))
+        self.line(cr, 691, 191, 952, 191, (*cyan, .70))
         uptime = max(0, int(time.time()-self.boot_time))
         days, remainder = divmod(uptime, 86400)
         hours, remainder = divmod(remainder, 3600)
@@ -718,36 +670,10 @@ class Dashboard(Gtk.Window):
         teal = (.35, 1, .77)
         amber = (1, .72, .35)
         violet = (.68, .69, 1)
-        pale = (.87, .97, 1, 1)
-        dim = (.66, .84, .92, 1)
+        pale = (1, 1, 1, 1)
+        dim = (.88, .96, 1, 1)
         cr.save()
         cr.scale(SCALE, SCALE)
-        self.outline(cr)
-        cr.set_source(self.glass_gradient(40, 835, .70))
-        cr.fill_preserve()
-        cr.set_line_join(cairo.LINE_JOIN_ROUND)
-        cr.set_source_rgba(.005, .020, .035, .30)
-        cr.fill_preserve()
-        # Enhanced glass border with multiple glow layers
-        for width, rgba in ((22, (*cyan, .04)), (16, (*cyan, .06)), (11, (.010, .055, .095, .92)), (7, (*cyan, .22)), (4, (*cyan, .40))):
-            cr.set_line_width(width)
-            cr.set_source_rgba(*rgba)
-            cr.stroke_preserve()
-        # Animated gradient rim
-        rim = cairo.LinearGradient(70, 50, 1600, 850)
-        pulse = (1 - math.cos(time.monotonic() * math.tau / 12)) / 2 * 0.15
-        rim.add_color_stop_rgba(0, .75, .98, 1, .95 + pulse)
-        rim.add_color_stop_rgba(.25, *cyan, .90)
-        rim.add_color_stop_rgba(.50, *teal, .88)
-        rim.add_color_stop_rgba(.75, *FORECAST_ACCENT, .90)
-        rim.add_color_stop_rgba(1, *cyan, .95 + pulse)
-        cr.set_source(rim)
-        cr.set_line_width(2.5)
-        cr.stroke_preserve()
-        # Inner white highlight
-        cr.set_source_rgba(.95, 1, 1, .45)
-        cr.set_line_width(1)
-        cr.stroke()
         cr.save()
         self.outline(cr)
         cr.clip()
@@ -776,12 +702,12 @@ class Dashboard(Gtk.Window):
             self.bar(cr, 206, top+73, 132, fraction, color)
             self.text(cr, detail, 271, top+100, 13, dim)
         for y in (414, 559):
-            self.line(cr, 193, y, 349, y, (*cyan, .32), 1.3)
+            self.line(cr, 193, y, 349, y, (*cyan, .70), 1.5)
         # Per-core meters as semicircles - improved layout
         num_cores = len(self.per_cpu)
         # Title for CPU cores section
-        self.text(cr, 'CPU CORES', 580, 160, 14, (*PANEL_MAIN, .95), bold=True, align='center')
-        self.line(cr, 400, 170, 760, 170, (*PANEL_MAIN, .40), 1)
+        self.text(cr, 'CPU CORES', 480, 160, 14, (*PANEL_MAIN, .95), bold=True, align='center')
+        self.line(cr, 390, 170, 570, 170, (*PANEL_MAIN, .80), 1.5)
 
         # Calculate optimal grid layout
         if num_cores <= 4:
@@ -799,9 +725,9 @@ class Dashboard(Gtk.Window):
         spacing_x = 55
         spacing_y = 58
 
-        # Center the grid
+        # Center the grid - spostato a sinistra
         grid_width = (cols - 1) * spacing_x
-        start_x = 580 - grid_width // 2
+        start_x = 480 - grid_width // 2
         start_y = 205
 
         for index, load in enumerate(self.per_cpu):
@@ -854,7 +780,7 @@ class Dashboard(Gtk.Window):
         self.text(cr, 'NETSKYDIVER HUD', 420, 337, 25, pale, True, align='left')
         connected = self.net_device != 'OFFLINE'
         self.text(cr, '● ONLINE  |  LINK ACTIVE' if connected else '● OFFLINE', 992, 337, 19, (*(teal if connected else amber), 1), True, align='right')
-        self.line(cr, 413, 354, 997, 354, (*cyan, .38))
+        self.line(cr, 413, 354, 997, 354, (*cyan, .80))
         self.line(cr, 781, 380, 781, 536, (*cyan, .9), 2)
         now = dt.datetime.now()
         self.text(cr, now.strftime('%H:%M'), 582, 453, 96, pale, True, 'NetSkyDiver Mono')
@@ -886,7 +812,7 @@ class Dashboard(Gtk.Window):
         self.text(cr, '3 DAYS', 1550, 216, 18, dim, True, align='right')
         for index, item in enumerate(self.forecast_data):
             top = 235+index*72
-            self.line(cr, 1105, top, 1555, top, (*cyan, .43))
+            self.line(cr, 1105, top, 1555, top, (*cyan, .80))
             if item['icon']:
                 cr.save()
                 cr.translate(1115, top+10)
@@ -907,7 +833,7 @@ class Dashboard(Gtk.Window):
         self.text(cr, 'NEWS FEED  /  '+self.settings['news_source'], 1095, 548, 23, pale, True, align='left')
         status = 'OFFLINE' if 'news' in self.errors else ('SYNC' if 'news' in self.pending else 'LIVE')
         self.text(cr, '● '+status, 1555, 548, 16, (*(amber if status == 'OFFLINE' else teal), 1), True, align='right')
-        self.line(cr, 1090, 561, 1560, 561, (*NEWS_ACCENT, .48))
+        self.line(cr, 1090, 561, 1560, 561, (*NEWS_ACCENT, .85))
         if not self.news_revealed:
             self.text(cr, 'Passa sopra per aprire il modulo delle notizie', 1320, 660, 15, dim)
         self.text(cr, 'LAST SYNC  '+self.results.get('news', {}).get('updated', '—')[-5:], 1095, 765, 12, (*NEWS_ACCENT, 1), align='left')
