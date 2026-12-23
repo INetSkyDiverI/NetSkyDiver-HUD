@@ -266,7 +266,7 @@ class Dashboard(Gtk.Window):
         self.news_slots = []
         self.news_revealed = True
         self.news_hover_armed = False
-        self._news_hide_at = 0.0
+        self._news_positions = {}
         self.article_urls = {}
         for index in range(4):
             button = Gtk.Button()
@@ -290,7 +290,12 @@ class Dashboard(Gtk.Window):
             button.add(row)
             button.set_sensitive(False)
             button.connect('clicked', self.open_article)
-            shell.put(button, round(1088*SCALE), round((572+45*index)*SCALE))
+            button.add_events(Gdk.EventMask.ENTER_NOTIFY_MASK | Gdk.EventMask.LEAVE_NOTIFY_MASK)
+            button.connect('enter-notify-event', self._on_news_enter)
+            button.connect('leave-notify-event', self._on_news_leave)
+            ox, oy = round(1088*SCALE), round((572+45*index)*SCALE)
+            shell.put(button, ox, oy)
+            self._news_positions[button] = (ox, oy)
             self.news_slots.append((button, timestamp, headline))
         self.control_buttons = []
         for icon, tooltip, callback, x in (
@@ -342,8 +347,9 @@ class Dashboard(Gtk.Window):
             x, y = (root_x-window_x)/SCALE, (root_y-window_y)/SCALE
             left, top, width, height = NEWS_PANEL
             inside = left <= x <= left+width and top <= y <= top+height
-            cooldown_done = time.monotonic() - self._news_hide_at > 0.6
-            if inside and cooldown_done:
+            if not inside:
+                self.news_hover_armed = True
+            elif self.news_hover_armed:
                 self.set_news_visible(True)
         self.dial.queue_draw()
         return True
@@ -351,11 +357,21 @@ class Dashboard(Gtk.Window):
     def set_news_visible(self, visible):
         self.news_revealed = visible
         self.news_hover_armed = False
-        if not visible:
-            self._news_hide_at = time.monotonic()
         for button, _, _ in self.news_slots:
             button.set_visible(visible)
         self.dial.queue_draw()
+
+    def _on_news_enter(self, button, _event):
+        ox, oy = self._news_positions[button]
+        self.shell.remove(button)
+        self.shell.put(button, ox - round(5*SCALE), oy)
+        button.show_all()
+        return False
+
+    def _on_news_leave(self, button, _event):
+        ox, oy = self._news_positions[button]
+        self.shell.move(button, ox, oy)
+        return False
 
     @staticmethod
     def read_cpu_temperature():
