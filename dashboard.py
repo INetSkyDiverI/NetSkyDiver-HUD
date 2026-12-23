@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Glass desktop dashboard for XFCE, displaying local weather and RSS news."""
+APP_VERSION = '1.0.0'
 import datetime as dt
 import fcntl
 import json
