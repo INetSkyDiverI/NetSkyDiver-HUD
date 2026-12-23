@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=NetSkyDiver HUD
+Comment=Monitor di sistema Glass XFCE, diagnostica CPU, rete, meteo e notizie
+Exec=/usr/bin/python3 /home/netskydiver/.local/share/netskydiver-dashboard/dashboard.py
+Icon=utilities-system-monitor
+Terminal=false
+Categories=System;Monitor;
+StartupNotify=false
