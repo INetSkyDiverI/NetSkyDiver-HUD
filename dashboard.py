@@ -1015,7 +1015,6 @@ class Dashboard(Gtk.Window):
                 timestamp = '›'
             time_label.set_text(timestamp)
             headline.set_text(article['title'])
-            button.set_tooltip_text(article['title'])
             button.set_sensitive(True)
             self.article_urls[button] = article['link']
         self.dial.queue_draw()
