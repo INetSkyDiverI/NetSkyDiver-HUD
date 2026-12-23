@@ -304,7 +304,7 @@ class Dashboard(Gtk.Window):
             button = Gtk.Button.new_from_icon_name(icon, Gtk.IconSize.BUTTON)
             button.set_tooltip_text(tooltip)
             button.connect('clicked', lambda _, action=callback: action())
-            shell.put(button, round(x*SCALE), round(752*SCALE))
+            shell.put(button, round(x*SCALE), round(800*SCALE))
             self.control_buttons.append(button)
 
     def open_article(self, button):
