@@ -26,7 +26,7 @@ from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, Pango
 CONFIG = Path.home() / '.config/netskydiver-dashboard/settings.json'
 CACHE = Path.home() / '.cache/netskydiver-dashboard'
 ICONS = Path('/usr/share/xfce4/weather/icons/liquid/128')
-SCALE = .68
+SCALE = .55
 HUD_WIDTH, HUD_HEIGHT = round(1672*SCALE), round(941*SCALE)
 NEWS_PANEL = (1055, 498, 538, 290)
 FORECAST_PANEL = (1055, 170, 538, 310)
@@ -65,23 +65,27 @@ CSS = b'''
 #netsky-shell label { color: #eef6ff; font-family: "NetSkyDiver Mono", monospace; text-shadow: 0 1px 3px #020a10; }
 #netsky-shell button { background-color: rgba(15,48,68,0.35); background-image: linear-gradient(to bottom, rgba(173,218,245,0.48), rgba(90,145,190,0.35) 48%, rgba(21,45,72,0.52) 50%, rgba(12,30,52,0.65)); border: 1px solid rgba(125,220,255,0.42); box-shadow: inset 0 1px 0 rgba(230,255,255,0.35), 0 2px 8px rgba(0,0,0,0.3); padding: 3px 5px; border-radius: 6px; min-height: 0; color: #d8f4ff; }
 #netsky-shell button:hover { background-color: rgba(80,180,230,0.62); border-color: #b0f4ff; box-shadow: inset 0 1px 0 rgba(255,255,255,0.4), 0 0 15px rgba(100,220,255,0.35); }
-#netsky-shell button.news-item { min-height: 0; padding: 6px 12px; background-color: rgba(8,22,38,0.90); border-radius: 10px; }
-#netsky-shell button.news-0 { background-image: linear-gradient(to bottom, rgba(140,90,255,0.28), rgba(80,50,180,0.18) 40%, rgba(40,25,90,0.80) 50%, rgba(20,12,50,0.92) 100%); border: 1px solid rgba(160,100,255,0.50); border-left: 4px solid #a060ff; box-shadow: 0 4px 18px rgba(120,80,220,0.30), inset 0 1px 0 rgba(180,140,255,0.25); }
-#netsky-shell button.news-0:hover { background-image: linear-gradient(to bottom, rgba(180,120,255,0.40), rgba(100,70,200,0.30) 40%, rgba(60,40,120,0.85) 50%); border-color: #c090ff; box-shadow: 0 0 25px rgba(150,100,255,0.55); }
-#netsky-shell button.news-1 { background-image: linear-gradient(to bottom, rgba(70,240,160,0.28), rgba(40,180,100,0.18) 40%, rgba(20,90,50,0.80) 50%, rgba(10,50,30,0.92) 100%); border: 1px solid rgba(80,255,170,0.50); border-left: 4px solid #50f0a0; box-shadow: 0 4px 18px rgba(60,220,140,0.30), inset 0 1px 0 rgba(140,255,200,0.25); }
-#netsky-shell button.news-1:hover { background-image: linear-gradient(to bottom, rgba(100,255,180,0.40), rgba(60,200,120,0.30) 40%, rgba(30,120,70,0.85) 50%); border-color: #80ffc0; box-shadow: 0 0 25px rgba(80,255,160,0.55); }
-#netsky-shell button.news-2 { background-image: linear-gradient(to bottom, rgba(255,150,80,0.28), rgba(200,100,50,0.18) 40%, rgba(120,60,30,0.80) 50%, rgba(70,35,18,0.92) 100%); border: 1px solid rgba(255,160,90,0.50); border-left: 4px solid #ff9050; box-shadow: 0 4px 18px rgba(255,140,70,0.30), inset 0 1px 0 rgba(255,200,160,0.25); }
-#netsky-shell button.news-2:hover { background-image: linear-gradient(to bottom, rgba(255,180,110,0.40), rgba(220,130,70,0.30) 40%, rgba(150,80,40,0.85) 50%); border-color: #ffb080; box-shadow: 0 0 25px rgba(255,160,90,0.55); }
-#netsky-shell button.news-3 { background-image: linear-gradient(to bottom, rgba(255,110,180,0.28), rgba(200,70,130,0.18) 40%, rgba(120,40,80,0.80) 50%, rgba(70,20,45,0.92) 100%); border: 1px solid rgba(255,130,190,0.50); border-left: 4px solid #ff70b0; box-shadow: 0 4px 18px rgba(255,100,170,0.30), inset 0 1px 0 rgba(255,180,220,0.25); }
-#netsky-shell button.news-3:hover { background-image: linear-gradient(to bottom, rgba(255,140,200,0.40), rgba(220,100,160,0.30) 40%, rgba(150,60,100,0.85) 50%); border-color: #ffa0d0; box-shadow: 0 0 25px rgba(255,130,190,0.55); }
+#netsky-shell button.news-item { min-height: 0; padding: 7px 13px; background-color: rgba(8,22,38,0.92); border-radius: 8px; }
+#netsky-shell button.news-0 { background-image: linear-gradient(135deg, rgba(160,100,255,0.32) 0%, rgba(90,55,190,0.22) 38%, rgba(40,25,90,0.82) 50%, rgba(18,10,46,0.94) 100%); border: 1px solid rgba(170,110,255,0.55); border-left: 5px solid #a060ff; box-shadow: 0 4px 20px rgba(130,85,230,0.35), inset 0 1px 0 rgba(190,150,255,0.30), inset 0 -1px 0 rgba(80,40,180,0.20); }
+#netsky-shell button.news-0:hover { background-image: linear-gradient(135deg, rgba(200,140,255,0.46) 0%, rgba(120,80,210,0.34) 38%, rgba(65,42,128,0.88) 50%); border-color: #c8a0ff; border-left-color: #c090ff; box-shadow: 0 0 28px rgba(170,110,255,0.65), inset 0 1px 0 rgba(220,190,255,0.35); }
+#netsky-shell button.news-1 { background-image: linear-gradient(135deg, rgba(80,245,165,0.32) 0%, rgba(45,185,105,0.22) 38%, rgba(20,92,52,0.82) 50%, rgba(8,46,28,0.94) 100%); border: 1px solid rgba(90,255,175,0.55); border-left: 5px solid #50f0a0; box-shadow: 0 4px 20px rgba(65,225,145,0.35), inset 0 1px 0 rgba(150,255,205,0.30), inset 0 -1px 0 rgba(30,160,80,0.20); }
+#netsky-shell button.news-1:hover { background-image: linear-gradient(135deg, rgba(115,255,185,0.46) 0%, rgba(70,210,125,0.34) 38%, rgba(32,124,72,0.88) 50%); border-color: #96ffc8; border-left-color: #80ffc0; box-shadow: 0 0 28px rgba(90,255,165,0.65), inset 0 1px 0 rgba(190,255,220,0.35); }
+#netsky-shell button.news-2 { background-image: linear-gradient(135deg, rgba(255,155,82,0.32) 0%, rgba(205,105,52,0.22) 38%, rgba(122,62,30,0.82) 50%, rgba(68,34,16,0.94) 100%); border: 1px solid rgba(255,165,92,0.55); border-left: 5px solid #ff9050; box-shadow: 0 4px 20px rgba(255,145,72,0.35), inset 0 1px 0 rgba(255,205,162,0.30), inset 0 -1px 0 rgba(180,80,20,0.20); }
+#netsky-shell button.news-2:hover { background-image: linear-gradient(135deg, rgba(255,185,115,0.46) 0%, rgba(225,135,72,0.34) 38%, rgba(154,82,40,0.88) 50%); border-color: #ffcc90; border-left-color: #ffb080; box-shadow: 0 0 28px rgba(255,165,92,0.65), inset 0 1px 0 rgba(255,220,180,0.35); }
+#netsky-shell button.news-3 { background-image: linear-gradient(135deg, rgba(255,112,182,0.32) 0%, rgba(205,72,132,0.22) 38%, rgba(122,40,82,0.82) 50%, rgba(68,18,44,0.94) 100%); border: 1px solid rgba(255,135,192,0.55); border-left: 5px solid #ff70b0; box-shadow: 0 4px 20px rgba(255,105,172,0.35), inset 0 1px 0 rgba(255,185,222,0.30), inset 0 -1px 0 rgba(180,40,100,0.20); }
+#netsky-shell button.news-3:hover { background-image: linear-gradient(135deg, rgba(255,145,202,0.46) 0%, rgba(225,105,162,0.34) 38%, rgba(154,62,102,0.88) 50%); border-color: #ffaad8; border-left-color: #ffa0d0; box-shadow: 0 0 28px rgba(255,135,192,0.65), inset 0 1px 0 rgba(255,210,235,0.35); }
 #netsky-shell button.news-trigger { background-color: rgba(25,70,100,0.70); background-image: linear-gradient(to bottom, rgba(100,200,240,0.35), rgba(40,100,140,0.30) 48%, rgba(15,45,70,0.70) 50%); border: 1px solid #60c0e8; border-radius: 15px; padding: 4px 10px; box-shadow: 0 0 12px rgba(80,180,230,0.30); }
 #netsky-shell button.news-trigger:hover { background-color: rgba(60,150,200,0.65); border-color: #a0e8ff; box-shadow: inset 0 1px 0 rgba(220,250,255,0.4), 0 0 25px rgba(100,200,255,0.50); }
 #netsky-shell button.news-trigger label { font-family: "NetSkyDiver Mono", monospace; font-size: 11px; font-weight: bold; color: #e0f8ff; text-shadow: 0 0 8px rgba(100,200,255,0.5); }
-#netsky-shell .headline { font-family: "NetSkyDiver Mono", monospace; font-size: 11px; color: #f0faff; }
-#netsky-shell .news-time-0 { color: #c090ff; font-family: "NetSkyDiver Mono", monospace; font-size: 11px; font-weight: bold; text-shadow: 0 0 6px rgba(160,100,255,0.5); }
-#netsky-shell .news-time-1 { color: #70f0b0; font-family: "NetSkyDiver Mono", monospace; font-size: 11px; font-weight: bold; text-shadow: 0 0 6px rgba(100,255,170,0.5); }
-#netsky-shell .news-time-2 { color: #ffa060; font-family: "NetSkyDiver Mono", monospace; font-size: 11px; font-weight: bold; text-shadow: 0 0 6px rgba(255,160,90,0.5); }
-#netsky-shell .news-time-3 { color: #ff90c0; font-family: "NetSkyDiver Mono", monospace; font-size: 11px; font-weight: bold; text-shadow: 0 0 6px rgba(255,140,200,0.5); }
+#netsky-shell .headline { font-family: "NetSkyDiver Mono", monospace; font-size: 12px; color: #f2fbff; letter-spacing: 0.02em; }
+#netsky-shell .news-time-0 { color: #c090ff; font-family: "NetSkyDiver Mono", monospace; font-size: 12px; font-weight: bold; text-shadow: 0 0 7px rgba(170,110,255,0.60); }
+#netsky-shell .news-time-1 { color: #70f0b0; font-family: "NetSkyDiver Mono", monospace; font-size: 12px; font-weight: bold; text-shadow: 0 0 7px rgba(100,255,170,0.60); }
+#netsky-shell .news-time-2 { color: #ffa060; font-family: "NetSkyDiver Mono", monospace; font-size: 12px; font-weight: bold; text-shadow: 0 0 7px rgba(255,165,90,0.60); }
+#netsky-shell .news-time-3 { color: #ff90c0; font-family: "NetSkyDiver Mono", monospace; font-size: 12px; font-weight: bold; text-shadow: 0 0 7px rgba(255,145,200,0.60); }
+#netsky-shell .news-num-0 { color: #9060d8; font-family: "NetSkyDiver Mono", monospace; font-size: 10px; font-weight: bold; text-shadow: 0 0 5px rgba(140,80,220,0.45); }
+#netsky-shell .news-num-1 { color: #48c885; font-family: "NetSkyDiver Mono", monospace; font-size: 10px; font-weight: bold; text-shadow: 0 0 5px rgba(72,200,130,0.45); }
+#netsky-shell .news-num-2 { color: #d87040; font-family: "NetSkyDiver Mono", monospace; font-size: 10px; font-weight: bold; text-shadow: 0 0 5px rgba(216,112,64,0.45); }
+#netsky-shell .news-num-3 { color: #d86090; font-family: "NetSkyDiver Mono", monospace; font-size: 10px; font-weight: bold; text-shadow: 0 0 5px rgba(216,96,144,0.45); }
 '''
 
 
@@ -265,24 +269,27 @@ class Dashboard(Gtk.Window):
         self.article_urls = {}
         for index in range(4):
             button = Gtk.Button()
-            button.set_size_request(round(470*SCALE), round(40*SCALE))
+            button.set_size_request(round(486*SCALE), round(44*SCALE))
             button.get_style_context().add_class('news-item')
             button.get_style_context().add_class(f'news-{index}')
-            row = box(Gtk.Orientation.HORIZONTAL, 9)
+            row = box(Gtk.Orientation.HORIZONTAL, 8)
+            num = label(f'0{index+1}', f'news-num-{index}')
+            num.set_size_request(20, -1)
             timestamp = label('—', f'news-time-{index}')
-            timestamp.set_size_request(49, -1)
+            timestamp.set_size_request(52, -1)
             headline = label('Caricamento…', 'headline')
             headline.set_line_wrap(True)
             headline.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
-            headline.set_max_width_chars(40)
+            headline.set_max_width_chars(37)
             headline.set_lines(2)
             headline.set_ellipsize(Pango.EllipsizeMode.END)
+            row.pack_start(num, False, False, 0)
             row.pack_start(timestamp, False, False, 0)
             row.pack_start(headline, True, True, 0)
             button.add(row)
             button.set_sensitive(False)
             button.connect('clicked', self.open_article)
-            shell.put(button, round(1090*SCALE), round((573+43*index)*SCALE))
+            shell.put(button, round(1088*SCALE), round((572+45*index)*SCALE))
             self.news_slots.append((button, timestamp, headline))
         self.control_buttons = []
         for icon, tooltip, callback, x in (
