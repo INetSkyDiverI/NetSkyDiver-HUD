@@ -267,7 +267,8 @@ class Dashboard(Gtk.Window):
         self.news_revealed = True
         self.news_hover_armed = False
         self._news_positions = {}
-        self._news_shifted = set()
+        self._news_anim_x = {}
+        self._news_raised = None
         self.article_urls = {}
         for index in range(3):
             button = Gtk.Button()
@@ -361,29 +362,49 @@ class Dashboard(Gtk.Window):
         self.dial.queue_draw()
 
     def _poll_news_hover(self):
-        if not self.news_revealed:
-            for button in list(self._news_shifted):
-                self._news_shifted.discard(button)
-                ox, oy = self._news_positions[button]
-                self.shell.move(button, ox, oy)
-            return True
         pointer = Gdk.Display.get_default().get_default_seat().get_pointer()
         _, root_x, root_y = pointer.get_position()
         wx, wy = self.get_position()
         px, py = root_x - wx, root_y - wy
+
+        hovered = None
+        if self.news_revealed:
+            for button, _, _ in self.news_slots:
+                alloc = button.get_allocation()
+                if alloc.x <= px <= alloc.x + alloc.width and alloc.y <= py <= alloc.y + alloc.height:
+                    hovered = button
+                    break
+
+        # Z-order raise: re-stack tutti i widget quando cambia la card hovvata
+        if hovered is not self._news_raised:
+            self._news_raised = hovered
+            for b, _, _ in self.news_slots:
+                if b is not hovered:
+                    ox, oy = self._news_positions[b]
+                    cx = round(self._news_anim_x.get(b, ox))
+                    self.shell.remove(b)
+                    self.shell.put(b, cx, oy)
+                    b.show_all()
+            if hovered is not None:
+                ox, oy = self._news_positions[hovered]
+                cx = round(self._news_anim_x.get(hovered, ox))
+                self.shell.remove(hovered)
+                self.shell.put(hovered, cx, oy)
+                hovered.show_all()
+
+        # Animazione fluida verso target x (easing esponenziale)
         for button, _, _ in self.news_slots:
             ox, oy = self._news_positions[button]
-            bw = button.get_allocated_width()
-            bh = button.get_allocated_height()
-            inside = ox <= px <= ox + bw and oy <= py <= oy + bh
-            if inside and button not in self._news_shifted:
-                self._news_shifted.add(button)
-                self.shell.remove(button)
-                self.shell.put(button, ox - round(6*SCALE), oy)
-                button.show_all()
-            elif not inside and button in self._news_shifted:
-                self._news_shifted.discard(button)
-                self.shell.move(button, ox, oy)
+            target = ox - round(7*SCALE) if button is hovered else ox
+            cur = self._news_anim_x.get(button, float(ox))
+            diff = target - cur
+            if abs(diff) > 0.4:
+                cur += diff * 0.35
+                self._news_anim_x[button] = cur
+                self.shell.move(button, round(cur), oy)
+            elif round(cur) != target:
+                self._news_anim_x[button] = float(target)
+                self.shell.move(button, target, oy)
         return True
 
     @staticmethod
