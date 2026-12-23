@@ -266,6 +266,7 @@ class Dashboard(Gtk.Window):
         self.news_slots = []
         self.news_revealed = True
         self.news_hover_armed = False
+        self._news_hide_at = 0.0
         self.article_urls = {}
         for index in range(4):
             button = Gtk.Button()
@@ -341,9 +342,8 @@ class Dashboard(Gtk.Window):
             x, y = (root_x-window_x)/SCALE, (root_y-window_y)/SCALE
             left, top, width, height = NEWS_PANEL
             inside = left <= x <= left+width and top <= y <= top+height
-            if not inside:
-                self.news_hover_armed = True
-            elif self.news_hover_armed:
+            cooldown_done = time.monotonic() - self._news_hide_at > 0.6
+            if inside and cooldown_done:
                 self.set_news_visible(True)
         self.dial.queue_draw()
         return True
@@ -351,6 +351,8 @@ class Dashboard(Gtk.Window):
     def set_news_visible(self, visible):
         self.news_revealed = visible
         self.news_hover_armed = False
+        if not visible:
+            self._news_hide_at = time.monotonic()
         for button, _, _ in self.news_slots:
             button.set_visible(visible)
         self.dial.queue_draw()
