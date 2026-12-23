@@ -267,6 +267,7 @@ class Dashboard(Gtk.Window):
         self.news_revealed = True
         self.news_hover_armed = False
         self._news_positions = {}
+        self._news_shifted = set()
         self.article_urls = {}
         for index in range(4):
             button = Gtk.Button()
@@ -361,14 +362,22 @@ class Dashboard(Gtk.Window):
             button.set_visible(visible)
         self.dial.queue_draw()
 
-    def _on_news_enter(self, button, _event):
+    def _on_news_enter(self, button, event):
+        if event.detail in (Gdk.NotifyType.INFERIOR, Gdk.NotifyType.VIRTUAL, Gdk.NotifyType.NONLINEAR_VIRTUAL):
+            return False
+        if button in self._news_shifted:
+            return False
+        self._news_shifted.add(button)
         ox, oy = self._news_positions[button]
-        self.shell.remove(button)
-        self.shell.put(button, ox - round(5*SCALE), oy)
-        button.show_all()
+        self.shell.move(button, ox - round(5*SCALE), oy)
         return False
 
-    def _on_news_leave(self, button, _event):
+    def _on_news_leave(self, button, event):
+        if event.detail in (Gdk.NotifyType.INFERIOR, Gdk.NotifyType.VIRTUAL, Gdk.NotifyType.NONLINEAR_VIRTUAL):
+            return False
+        if button not in self._news_shifted:
+            return False
+        self._news_shifted.discard(button)
         ox, oy = self._news_positions[button]
         self.shell.move(button, ox, oy)
         return False
