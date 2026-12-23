@@ -867,11 +867,17 @@ class Dashboard(Gtk.Window):
         self.network_graph(cr, cyan, teal, amber)
         self.text(cr, 'ARC SCALE', 411, 739, 23, pale, True, align='left')
         self.text(cr, self.rate(self.net_scale), 995, 776, 22, pale, True, align='right')
-        self.text(cr, 'FORECAST', 1115, 216, 26, pale, True, align='left')
-        self.text(cr, '3 DAYS', 1550, 216, 18, dim, True, align='right')
+        self.text(cr, 'FORECAST', 1115, 216, 26, (*FORECAST_ACCENT, 1), True, align='left')
+        self.text(cr, '3 DAYS', 1550, 216, 18, (*FORECAST_ACCENT_GLOW, .80), True, align='right')
+        forecast_row_colors = [
+            (1.0, .78, .28),    # Ambra/oro  — oggi
+            (.35, .90, 1.0),    # Azzurro    — domani
+            (.78, .58, 1.0),    # Lavanda    — dopodomani
+        ]
         for index, item in enumerate(self.forecast_data):
             top = 235+index*72
-            self.line(cr, 1105, top, 1555, top, (*cyan, .80))
+            rc = forecast_row_colors[index % len(forecast_row_colors)]
+            self.line(cr, 1105, top, 1555, top, (*rc, .60))
             if item['icon']:
                 cr.save()
                 cr.translate(1115, top+10)
@@ -879,16 +885,17 @@ class Dashboard(Gtk.Window):
                 Gdk.cairo_set_source_pixbuf(cr, item['icon'], 0, 0)
                 cr.paint()
                 cr.restore()
-            self.text(cr, item['day'], 1200, top+30, 22, pale, True, align='left')
-            self.text(cr, self.settings['city'].upper(), 1200, top+50, 15, (*cyan, 1), align='left')
-            self.text(cr, item['range'], 1550, top+29, 28, pale, True, align='right')
-            self.text(cr, f"PIOGGIA {item['rain']}%", 1550, top+50, 13, dim, align='right')
+            self.text(cr, item['day'], 1200, top+30, 22, (*rc, 1), True, align='left')
+            self.text(cr, self.settings['city'].upper(), 1200, top+50, 15, (*rc, .55), align='left')
+            self.text(cr, item['range'], 1550, top+29, 28, (1.0, .94, .78, 1), True, align='right')
+            rain_alpha = .95 if item['rain'] >= 50 else .72
+            self.text(cr, f"PIOGGIA {item['rain']}%", 1550, top+50, 13, (.42, .80, 1.0, rain_alpha), align='right')
         if not self.forecast_data:
             self.text(cr, 'IN ATTESA', 1326, 343, 22, dim)
         weather_status = self.results.get('weather', {}).get('updated', '—')[-5:]
         if 'weather' in self.errors:
             weather_status += ' OFFLINE'
-        self.text(cr, 'OPEN-METEO  '+weather_status, 1115, 460, 11, dim, align='left')
+        self.text(cr, 'OPEN-METEO  '+weather_status, 1115, 460, 11, (*FORECAST_ACCENT, .65), align='left')
         self.text(cr, 'NEWS FEED  /  '+self.settings['news_source'], 1095, 548, 23, pale, True, align='left')
         status = 'OFFLINE' if 'news' in self.errors else ('SYNC' if 'news' in self.pending else 'LIVE')
         self.text(cr, '● '+status, 1555, 548, 16, (*(amber if status == 'OFFLINE' else teal), 1), True, align='right')
