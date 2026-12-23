@@ -269,7 +269,7 @@ class Dashboard(Gtk.Window):
         self._news_positions = {}
         self._news_shifted = set()
         self.article_urls = {}
-        for index in range(4):
+        for index in range(3):
             button = Gtk.Button()
             button.set_size_request(round(486*SCALE), round(44*SCALE))
             button.get_style_context().add_class('news-item')
@@ -291,13 +291,11 @@ class Dashboard(Gtk.Window):
             button.add(row)
             button.set_sensitive(False)
             button.connect('clicked', self.open_article)
-            button.add_events(Gdk.EventMask.ENTER_NOTIFY_MASK | Gdk.EventMask.LEAVE_NOTIFY_MASK)
-            button.connect('enter-notify-event', self._on_news_enter)
-            button.connect('leave-notify-event', self._on_news_leave)
-            ox, oy = round(1088*SCALE), round((572+45*index)*SCALE)
+            ox, oy = round(1088*SCALE), round((572+50*index)*SCALE)
             shell.put(button, ox, oy)
             self._news_positions[button] = (ox, oy)
             self.news_slots.append((button, timestamp, headline))
+        GLib.timeout_add(60, self._poll_news_hover)
         self.control_buttons = []
         for icon, tooltip, callback, x in (
             ('view-refresh-symbolic', 'Aggiorna meteo e notizie', self.refresh, 1480),
@@ -362,25 +360,31 @@ class Dashboard(Gtk.Window):
             button.set_visible(visible)
         self.dial.queue_draw()
 
-    def _on_news_enter(self, button, event):
-        if event.detail in (Gdk.NotifyType.INFERIOR, Gdk.NotifyType.VIRTUAL, Gdk.NotifyType.NONLINEAR_VIRTUAL):
-            return False
-        if button in self._news_shifted:
-            return False
-        self._news_shifted.add(button)
-        ox, oy = self._news_positions[button]
-        self.shell.move(button, ox - round(5*SCALE), oy)
-        return False
-
-    def _on_news_leave(self, button, event):
-        if event.detail in (Gdk.NotifyType.INFERIOR, Gdk.NotifyType.VIRTUAL, Gdk.NotifyType.NONLINEAR_VIRTUAL):
-            return False
-        if button not in self._news_shifted:
-            return False
-        self._news_shifted.discard(button)
-        ox, oy = self._news_positions[button]
-        self.shell.move(button, ox, oy)
-        return False
+    def _poll_news_hover(self):
+        if not self.news_revealed:
+            for button in list(self._news_shifted):
+                self._news_shifted.discard(button)
+                ox, oy = self._news_positions[button]
+                self.shell.move(button, ox, oy)
+            return True
+        pointer = Gdk.Display.get_default().get_default_seat().get_pointer()
+        _, root_x, root_y = pointer.get_position()
+        wx, wy = self.get_position()
+        px, py = root_x - wx, root_y - wy
+        for button, _, _ in self.news_slots:
+            ox, oy = self._news_positions[button]
+            bw = button.get_allocated_width()
+            bh = button.get_allocated_height()
+            inside = ox <= px <= ox + bw and oy <= py <= oy + bh
+            if inside and button not in self._news_shifted:
+                self._news_shifted.add(button)
+                self.shell.remove(button)
+                self.shell.put(button, ox - round(6*SCALE), oy)
+                button.show_all()
+            elif not inside and button in self._news_shifted:
+                self._news_shifted.discard(button)
+                self.shell.move(button, ox, oy)
+        return True
 
     @staticmethod
     def read_cpu_temperature():
